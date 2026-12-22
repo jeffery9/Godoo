@@ -1,6 +1,6 @@
 ---
 name: odoo-addon-to-godoo
-description: Convert an Odoo addon (Python models, XML views/actions/menus/data) into a Godoo Go module under src/addons/ and wire it into the server. Use when porting an Odoo module/addon to Godoo, migrating Odoo models or screens, or creating a new statically typed Godoo business module from Odoo source.
+description: Convert an Odoo addon (Python models, XML views/actions/menus/data) into a Godoo Go module under src/addons/ and wire it into the server. Use when porting an Odoo module/addon to Godoo, migrating Odoo models or screens, creating a new statically typed Godoo business module from Odoo source, or when the request mentions Godoo 模块 / 把 Odoo addon 转成 Godoo / Odoo 模块移植 / Odoo 转 Godoo.
 agent_created: true
 ---
 
@@ -14,8 +14,8 @@ the Python runtime/ORM with the Go `orm` DSL.
 
 Trigger this skill when the request mentions any of: converting/porting/migrating
 an Odoo addon or module to Godoo, writing a Godoo business module, "Godoo 模块",
-"把 Odoo addon 转成 Godoo", or turning `models/*.py` + `views/*.xml` into
-`src/addons/<name>/`.
+"把 Odoo addon 转成 Godoo", "Odoo 模块移植", or turning `models/*.py` +
+`views/*.xml` into `src/addons/<name>/`.
 
 ## Non-negotiable constraints
 
@@ -35,9 +35,11 @@ an Odoo addon or module to Godoo, writing a Godoo business module, "Godoo 模块
 3. **One database.** Never touch the Python reference database (`odoo19_clean`).
 4. **Read the live source before writing code.** This skill carries the process,
    not the API catalogue; the DSL and allowed field types evolve. Treat
-   `src/internal/orm` (builders, registry, domain compiler) and
-   `src/addons/simple_task` (reference port) as the source of truth. When this
-   document and the source disagree, follow the source and note the drift.
+   `src/internal/orm` (builders, registry, domain compiler) and the newest
+   business modules under `src/addons/` (e.g. `uom`, `product`, and `crm` where
+   present; `simple_task` is an earlier reference port) as the source of truth.
+   When this document and the source disagree, follow the source and note the
+   drift.
 5. **Never fake unsupported features.** Surface them to the user with an
    explicit disposition (port now / explicit error / defer) before coding.
 
@@ -63,18 +65,19 @@ Decide `depends` against compiled Godoo modules (`base` is the only framework
 module today; `simple_task` is a demo, not a dependency). The module graph is
 `registry.Available` — every discovered addon, enabled or not. Ask the user only
 when scope or unsupported-behaviour handling is genuinely ambiguous.
-
 ### 1. Map models to the Go DSL
 
 Follow `references/conversion-mapping.md` for field types, computes,
-constraints, method layers, `Super()`, and known portability gaps.
+constraints, method layers, `Super()`, and known portability gaps. Verify exact
+constructor/method signatures in `src/internal/orm` before use.
 
 Create `src/addons/<snake_name>/`:
 
 - `<module>.go` — `Module()` returning `Addon(name, depends, Define(...),
   Extend(...), Mixin(...))`; computed helpers take `orm.Rec` and return a value;
   constraints via `.Check(fn, fields...)`; actions/state transitions via
-  `.Action` / `.Transition` / `.Before` / `.After`; keep Odoo public method
+  `.Action` / `.Transition` / `.Before` / `.After`; named RPC methods via
+  `.Method(name, fn)` (or raw `ModelDef.Methods`); keep Odoo public method
   names (`action_confirm`, etc.) so RPC callers still resolve. Set
   `mod.AutoInstall = true` (before returning) only if the module should be
   enabled automatically on a fresh database, as `simple_task` does.
@@ -82,6 +85,8 @@ Create `src/addons/<snake_name>/`:
   `init() { orm.RegisterModule("<name>", Module); orm.RegisterSeed("<name>", Seed) }`.
   Only alias what the module uses; check `internal/orm` for the current
   constructor names before aliasing.
+- `manifest.json` — `name`, `depends` (installed Godoo modules only),
+  `modules: ["<name>"]`, `package: "godoo/addons/<name>"`.
 
 Keep model logic in typed Go; read values through `Rec.Str/Num/Int/Bool/Rel/
 Follow` and write via `Rec.Set` or `Call` APIs — never assume JSONB round-trips
@@ -117,8 +122,7 @@ preserve Go numeric types.
   id (`<parent id>_<field>_<index>`) and bind it too, otherwise disabling
   the module removes the parent and leaves orphan children. Verify two
   consecutive `Seed` calls do not duplicate records, and that running one
-  module's `Seed` alone creates no records owned by another module.
-- Views referencing fields that do not exist yet fail at seed/spec time; either
+  module's `Seed` alone creates no records owned by another module.- Views referencing fields that do not exist yet fail at seed/spec time; either
   port the field (even as a deferred stub, as `simple_task` does for binaries)
   or trim the view and record the gap.
 
@@ -135,19 +139,24 @@ preserve Go numeric types.
    Settings → Apps (`button_install` → state `to install`) and reboot, then
    `ResolveEnablement` composes it and `cmd/server` runs its registered seed in
    dependency order.
-
 ### 4. Verify before reporting
 
 Run and report concrete evidence (commands + results):
 
-- `go build ./...` and `go test ./...` from `src/` (add a module test modeled on
-  `src/addons/simple_task/simple_task_test.go` covering computes, defaults,
-  constraints, and seed idempotency against `orm.NewEnvironment`).
+- `go build ./...` and `go test ./...` from `src/`; add a module test modeled
+  on the newest module tests (`src/addons/uom/uom_test.go`,
+  `src/addons/product/product_test.go`, `src/addons/crm/crm_test.go` where
+  present) covering computes, defaults, constraints, relations, and seed
+  idempotency/ownership against `orm.NewEnvironment`.
+- Expect a pre-existing baseline failure on some branches
+  (`internal/orm TestDisplayNameFallbacksAndFieldValue` on `main`, fixed in
+  `feature/ci`). If the only failure is that known baseline, mark it as
+  pre-existing rather than a regression; if anything else fails, fix it.
 - Confirm the registry loads the module and its models appear in
   `env.Reg.Models`; confirm view/model field references match.
 - If an Odoo reference checkout and PostgreSQL are available, start the server
-  and exercise login + the new menu/views; otherwise state clearly what was not
-  run.
+  and exercise login + the new menu/views (Web RPC smoke test where feasible);
+  otherwise state clearly what was not run.
 - Report what was ported, what was stubbed, and what was intentionally left
   unsupported with the reason.
 
@@ -162,5 +171,5 @@ Run and report concrete evidence (commands + results):
 
 ## References
 
-- `references/conversion-mapping.md` — Odoo → Godoo mapping table, seeding XML
-  subset, known gaps. Load before writing model or seed code.
+- `references/conversion-mapping.md` — Odoo → Godoo semantic mapping, seed
+  ownership rules, and known gaps. Load before writing model or seed code.
