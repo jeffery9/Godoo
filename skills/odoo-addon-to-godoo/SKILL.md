@@ -91,10 +91,21 @@ preserve Go numeric types.
 
 - Odoo XML view arch is retained: copy view/action/menu XML under
   `src/addons/<name>/views/` and data under `data/`, embedded with `go:embed`.
-- This is a bootstrap seed, not an Odoo upgrade framework: reuse or port the
-  seeding layer from `src/addons/simple_task/views.go` (the XML subset it
-  supports is limited — see the mapping reference) or factor a shared seeder
-  only when a second module truly needs it.
+- **Seed rule (non-negotiable).** Each module implements its own seed in
+  exactly one file, `src/addons/<name>/seed.go`, exposing `Seed(env *orm.Env)
+  error`. A module's seed writes only records owned by that module (its own
+  models, views, actions, menu entries) and must not read, create or update
+  another module's records. Never split seed definitions into additional
+  module files (`ui.go`, `views.go`, `menus.go`, …) and never mix two
+  modules' seed into one file. Shared generic loaders (`internal/seed`) may be
+  used, but they carry no module data.
+- **XML data loading (Odoo parity).** Port Odoo data as XML files under
+  `views/*.xml` and `data/*.xml` (same `<record>` / `<menuitem>` / `ref` /
+  restricted `eval` shape as Odoo) embedded with `go:embed` and loaded from
+  the module's single `seed.go` via the generic XML loader
+  (`internal/seed.XML`). Do not hand-write views, actions, menus or business
+  seed rows as Go literals when XML can express them; keep only filesystem
+  paths and the loader call in Go.
 - Seed must be idempotent across reboots and identify every record by an
   external ID `<module>.<record id>` in `ir.model.data` (the xmlid
   equivalent): bind with `env.SetXMLID`, resolve `ref=` / `eval ref('xmlid')`
@@ -105,7 +116,8 @@ preserve Go numeric types.
   `eval` create commands also need ownership: derive a deterministic child
   id (`<parent id>_<field>_<index>`) and bind it too, otherwise disabling
   the module removes the parent and leaves orphan children. Verify two
-  consecutive `Seed` calls do not duplicate records.
+  consecutive `Seed` calls do not duplicate records, and that running one
+  module's `Seed` alone creates no records owned by another module.
 - Views referencing fields that do not exist yet fail at seed/spec time; either
   port the field (even as a deferred stub, as `simple_task` does for binaries)
   or trim the view and record the gap.

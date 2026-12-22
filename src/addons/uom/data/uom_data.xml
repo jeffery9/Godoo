@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Reference categories (core subset of Odoo's uom data). -->
+    <record id="uom_category_unit" model="uom.category">
+        <field name="name">Unit</field>
+    </record>
+    <record id="uom_category_weight" model="uom.category">
+        <field name="name">Weight</field>
+    </record>
+    <record id="uom_category_time" model="uom.category">
+        <field name="name">Time</field>
+    </record>
+    <record id="uom_category_length" model="uom.category">
+        <field name="name">Length</field>
+    </record>
+    <record id="uom_category_volume" model="uom.category">
+        <field name="name">Volume</field>
+    </record>
+
+    <!-- Units: factor = number of reference units in one of this unit. -->
+    <record id="uom_uom_units" model="uom.uom">
+        <field name="name">Units</field>
+        <field name="category_id" ref="uom_category_unit"/>
+        <field name="uom_type">reference</field>
+        <field name="factor">1</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_dozens" model="uom.uom">
+        <field name="name">Dozens</field>
+        <field name="category_id" ref="uom_category_unit"/>
+        <field name="uom_type">bigger</field>
+        <field name="factor">12</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+
+    <record id="uom_uom_kg" model="uom.uom">
+        <field name="name">Kilograms</field>
+        <field name="category_id" ref="uom_category_weight"/>
+        <field name="uom_type">reference</field>
+        <field name="factor">1</field>
+        <field name="rounding">0.001</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_g" model="uom.uom">
+        <field name="name">Grams</field>
+        <field name="category_id" ref="uom_category_weight"/>
+        <field name="uom_type">smaller</field>
+        <field name="factor">0.001</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_lb" model="uom.uom">
+        <field name="name">Pounds</field>
+        <field name="category_id" ref="uom_category_weight"/>
+        <field name="uom_type">smaller</field>
+        <field name="factor">0.45359237</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_oz" model="uom.uom">
+        <field name="name">Ounces</field>
+        <field name="category_id" ref="uom_category_weight"/>
+        <field name="uom_type">smaller</field>
+        <field name="factor">0.028349523125</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+
+    <record id="uom_uom_hours" model="uom.uom">
+        <field name="name">Hours</field>
+        <field name="category_id" ref="uom_category_time"/>
+        <field name="uom_type">reference</field>
+        <field name="factor">1</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_days" model="uom.uom">
+        <field name="name">Days</field>
+        <field name="category_id" ref="uom_category_time"/>
+        <field name="uom_type">bigger</field>
+        <field name="factor">24</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+
+    <record id="uom_uom_m" model="uom.uom">
+        <field name="name">Meters</field>
+        <field name="category_id" ref="uom_category_length"/>
+        <field name="uom_type">reference</field>
+        <field name="factor">1</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_cm" model="uom.uom">
+        <field name="name">Centimeters</field>
+        <field name="category_id" ref="uom_category_length"/>
+        <field name="uom_type">smaller</field>
+        <field name="factor">0.01</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_km" model="uom.uom">
+        <field name="name">Kilometers</field>
+        <field name="category_id" ref="uom_category_length"/>
+        <field name="uom_type">bigger</field>
+        <field name="factor">1000</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_feet" model="uom.uom">
+        <field name="name">Feet</field>
+        <field name="category_id" ref="uom_category_length"/>
+        <field name="uom_type">smaller</field>
+        <field name="factor">0.3048</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+
+    <record id="uom_uom_m3" model="uom.uom">
+        <field name="name">Cubic Meters</field>
+        <field name="category_id" ref="uom_category_volume"/>
+        <field name="uom_type">reference</field>
+        <field name="factor">1</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+    <record id="uom_uom_l" model="uom.uom">
+        <field name="name">Liters</field>
+        <field name="category_id" ref="uom_category_volume"/>
+        <field name="uom_type">smaller</field>
+        <field name="factor">0.001</field>
+        <field name="rounding">0.01</field>
+        <field name="active">1</field>
+    </record>
+
+</odoo>

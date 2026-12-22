@@ -12,11 +12,17 @@ src/addons/<snake_name>/
 ├── manifest.json          # {"name","depends":["base"],"modules":["<name>"],"package":"godoo/addons/<name>"}
 ├── common.go              # DSL aliases + init(): orm.RegisterModule("<name>", Module); orm.RegisterSeed("<name>", Seed)
 ├── <module>.go            # Module(): Addon(name, depends, Define(...).Fields(...), ...) (+ AutoInstall if default-on)
-├── views.go               # go:embed views/*.xml data/*.xml + Seed(env)
-├── views/<name>_views.xml # ir.ui.view / ir.actions.act_window / menuitem
+├── seed.go                # the module's only seed file: go:embed + Seed(env) calling seed.XML
+├── views/<name>_views.xml # ir.ui.view / ir.actions.act_window / menuitem (Odoo XML)
 ├── data/<name>_data.xml   # records (noupdate="1" for demo)
 └── <module>_test.go       # registry + computes + seed idempotency
 ```
+
+Seed rule: one `seed.go` per module, owning that module's records only. A
+module seed must not write or depend on another module's seed records; keep
+view/action/menu/data definitions in the module's XML files (`views/`,
+`data/`) loaded by `seed.go` — do not put record definitions in extra Go
+files or Go-literal tables.
 
 The Go package name is not the directory name; the module name in
 `manifest.json` → `"modules"` → `RegisterModule` must match. Loading is

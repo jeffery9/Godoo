@@ -1,0 +1,6 @@
+{
+  "name": "product",
+  "depends": ["base", "uom"],
+  "modules": ["product"],
+  "package": "godoo/addons/product"
+}
