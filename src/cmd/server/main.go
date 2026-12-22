@@ -24,6 +24,7 @@ import (
 	_ "godoo/addons/simple_task" // compiled-in addon: init registers the module + seed
 	_ "godoo/addons/uom"         // compiled-in addon: init registers the module + seed
 	"godoo/internal/addons/base"
+	"godoo/internal/addons/manual"
 	"godoo/internal/addons/web"
 	"godoo/internal/assets"
 	"godoo/internal/config"
@@ -171,6 +172,16 @@ func run() error {
 	}
 	slog.Info("modules active", "modules", reg.Loaded)
 	newEnv := func() *orm.Env { return orm.NewEnvironmentWithStore(reg, pgStore) }
+	// Merge persisted manual models/fields into the registry before serving;
+	// definitions saved through the UI take effect on the next boot. Skipped
+	// while the manual module is disabled: its metadata models are absent then.
+	if reg.Models["ir.model.fields"] != nil {
+		if n, err := manual.Apply(newEnv()); err != nil {
+			return fmt.Errorf("apply manual metadata: %w", err)
+		} else if n > 0 {
+			slog.Info("manual metadata applied", "definitions", n)
+		}
+	}
 	if err := webroutes.SeedAdmin(newEnv()); err != nil {
 		return err
 	}

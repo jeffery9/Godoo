@@ -1,0 +1,6 @@
+{
+  "name": "manual",
+  "depends": ["base"],
+  "modules": ["manual"],
+  "package": "godoo/internal/addons/manual"
+}
