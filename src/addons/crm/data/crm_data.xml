@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Pipeline stages (Won is the single is_won stage). -->
+    <record id="crm_stage_new" model="crm.stage">
+        <field name="name">New</field>
+        <field name="sequence">1</field>
+    </record>
+    <record id="crm_stage_qualified" model="crm.stage">
+        <field name="name">Qualified</field>
+        <field name="sequence">2</field>
+    </record>
+    <record id="crm_stage_proposition" model="crm.stage">
+        <field name="name">Proposition</field>
+        <field name="sequence">3</field>
+    </record>
+    <record id="crm_stage_won" model="crm.stage">
+        <field name="name">Won</field>
+        <field name="sequence">4</field>
+        <field name="is_won">1</field>
+    </record>
+
+    <!-- Default lost reasons. -->
+    <record id="crm_lost_reason_too_expensive" model="crm.lost.reason">
+        <field name="name">Too expensive</field>
+    </record>
+    <record id="crm_lost_reason_not_enough_stock" model="crm.lost.reason">
+        <field name="name">Not enough stock</field>
+    </record>
+    <record id="crm_lost_reason_not_right_fit" model="crm.lost.reason">
+        <field name="name">Not the right fit</field>
+    </record>
+    <record id="crm_lost_reason_other" model="crm.lost.reason">
+        <field name="name">Other</field>
+    </record>
+
+    <!-- Default sales team. -->
+    <record id="crm_team_sales" model="crm.team">
+        <field name="name">Sales</field>
+        <field name="sequence">1</field>
+    </record>
+
+</odoo>

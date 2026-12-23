@@ -1,0 +1,6 @@
+{
+  "name": "crm",
+  "depends": ["base"],
+  "modules": ["crm"],
+  "package": "godoo/addons/crm"
+}

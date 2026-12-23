@@ -37,6 +37,14 @@ func (b ModelBuilder) Delegates(delegates map[string]string) ModelBuilder {
 	return b
 }
 
+// Method adds an arbitrary method layer to the model's method chain, for
+// methods that are not computed-field computes or record actions (e.g.
+// uom.uom's _compute_quantity / crm.lead's action_set_won).
+func (b ModelBuilder) Method(name string, fn Method) ModelBuilder {
+	b.def.Methods[name] = fn
+	return b
+}
+
 // Fields adds field definitions and registers compute methods from
 // computed fields.
 func (b ModelBuilder) Fields(fields ...FieldBuilder) ModelBuilder {

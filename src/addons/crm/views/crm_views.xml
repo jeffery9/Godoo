@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============ crm.lead views ============ -->
+    <record id="crm_lead_view_kanban" model="ir.ui.view">
+        <field name="name">crm.lead.kanban</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <kanban string="Pipeline" class="o_kanban_small_card" color="color"
+                    default_group_by="stage_id">
+                <field name="name"/>
+                <field name="partner_name"/>
+                <field name="expected_revenue"/>
+                <field name="probability"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="priority"/>
+                <field name="tag_ids"/>
+                <field name="stage_id"/>
+                <field name="color"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="oe_kanban_details">
+                                <field name="name" class="fw-bold"/>
+                                <div><field name="partner_name"/></div>
+                                <div><field name="expected_revenue"/></div>
+                                <div><field name="user_id"/></div>
+                                <div><field name="tag_ids" widget="many2many_tags"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_list" model="ir.ui.view">
+        <field name="name">crm.lead.list</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <list string="Leads &amp; Opportunities">
+                <field name="name"/>
+                <field name="partner_name"/>
+                <field name="contact_name"/>
+                <field name="email_from"/>
+                <field name="phone"/>
+                <field name="expected_revenue"/>
+                <field name="probability"/>
+                <field name="stage_id"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="tag_ids" widget="many2many_tags"/>
+                <field name="priority"/>
+                <field name="date_deadline"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_form" model="ir.ui.view">
+        <field name="name">crm.lead.form</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <form string="Lead">
+                <header>
+                    <button name="action_convert_to_opportunity" string="Convert to Opportunity"
+                            type="object" class="btn-primary" invisible="type != 'lead'"/>
+                    <button name="action_set_won" string="Mark Won"
+                            type="object" class="btn-primary" invisible="won_status == 'won'"/>
+                    <button name="action_set_lost" string="Mark Lost"
+                            type="object" invisible="won_status == 'lost'"/>
+                    <button name="action_reopen" string="Reopen"
+                            type="object" invisible="active"/>
+                    <field name="won_status" widget="statusbar" statusbar_visible="pending,won"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="e.g. New opportunity"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Contact Information">
+                            <field name="contact_name"/>
+                            <field name="partner_name"/>
+                            <field name="function"/>
+                            <field name="email_from" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="mobile"/>
+                            <field name="website" widget="url"/>
+                        </group>
+                        <group string="Address">
+                            <field name="street"/>
+                            <field name="street2"/>
+                            <field name="city"/>
+                            <field name="zip"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Sales Information">
+                            <field name="type"/>
+                            <field name="stage_id"/>
+                            <field name="user_id"/>
+                            <field name="team_id"/>
+                            <field name="tag_ids" widget="many2many_tags"/>
+                            <field name="priority"/>
+                            <field name="date_deadline"/>
+                            <field name="date_closed"/>
+                            <field name="lost_reason_id" invisible="won_status != 'lost'"/>
+                        </group>
+                        <group string="Revenue">
+                            <field name="expected_revenue"/>
+                            <field name="probability"/>
+                            <field name="prorated_revenue"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description" nolabel="1"/>
+                        </page>
+                        <page string="Extra Information" name="extra">
+                            <group>
+                                <field name="active"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_lead_view_search" model="ir.ui.view">
+        <field name="name">crm.lead.search</field>
+        <field name="model">crm.lead</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <search string="Leads &amp; Opportunities">
+                <field name="name"/>
+                <field name="partner_name"/>
+                <field name="contact_name"/>
+                <field name="email_from"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <field name="stage_id"/>
+                <field name="tag_ids"/>
+                <filter name="type_lead" string="Leads" domain="[('type', '=', 'lead')]"/>
+                <filter name="type_opportunity" string="Opportunities" domain="[('type', '=', 'opportunity')]"/>
+                <separator/>
+                <filter name="won" string="Won" domain="[('won_status', '=', 'won')]"/>
+                <filter name="lost" string="Lost" domain="[('won_status', '=', 'lost')]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage_id'}"/>
+                    <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_team" string="Sales Team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============ crm.stage views ============ -->
+    <record id="crm_stage_view_list" model="ir.ui.view">
+        <field name="name">crm.stage.list</field>
+        <field name="model">crm.stage</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <list string="Stages">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="is_won"/>
+                <field name="fold"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_stage_view_form" model="ir.ui.view">
+        <field name="name">crm.stage.form</field>
+        <field name="model">crm.stage</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <form string="Stage">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="sequence"/>
+                        <field name="is_won"/>
+                        <field name="fold"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_stage_view_search" model="ir.ui.view">
+        <field name="name">crm.stage.search</field>
+        <field name="model">crm.stage</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <search string="Stages">
+                <field name="name"/>
+                <filter name="won_stage" string="Won Stage" domain="[('is_won', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============ crm.team views ============ -->
+    <record id="crm_team_view_list" model="ir.ui.view">
+        <field name="name">crm.team.list</field>
+        <field name="model">crm.team</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <list string="Sales Teams">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="member_ids" widget="many2many_tags"/>
+                <field name="company_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_team_view_form" model="ir.ui.view">
+        <field name="name">crm.team.form</field>
+        <field name="model">crm.team</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <form string="Sales Team">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="user_id"/>
+                        <field name="member_ids" widget="many2many_tags"/>
+                        <field name="company_id"/>
+                        <field name="sequence"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_team_view_search" model="ir.ui.view">
+        <field name="name">crm.team.search</field>
+        <field name="model">crm.team</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <search string="Sales Teams">
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="member_ids"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============ crm.tag views ============ -->
+    <record id="crm_tag_view_list" model="ir.ui.view">
+        <field name="name">crm.tag.list</field>
+        <field name="model">crm.tag</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <list string="Tags">
+                <field name="name"/>
+                <field name="color"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_tag_view_form" model="ir.ui.view">
+        <field name="name">crm.tag.form</field>
+        <field name="model">crm.tag</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <form string="Tag">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="color"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_tag_view_search" model="ir.ui.view">
+        <field name="name">crm.tag.search</field>
+        <field name="model">crm.tag</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <search string="Tags">
+                <field name="name"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============ crm.lost.reason views ============ -->
+    <record id="crm_lost_reason_view_list" model="ir.ui.view">
+        <field name="name">crm.lost.reason.list</field>
+        <field name="model">crm.lost.reason</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <list string="Lost Reasons">
+                <field name="name"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="crm_lost_reason_view_form" model="ir.ui.view">
+        <field name="name">crm.lost.reason.form</field>
+        <field name="model">crm.lost.reason</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <form string="Lost Reason">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="crm_lost_reason_view_search" model="ir.ui.view">
+        <field name="name">crm.lost.reason.search</field>
+        <field name="model">crm.lost.reason</field>
+        <field name="priority">16</field>
+        <field name="arch" type="xml">
+            <search string="Lost Reasons">
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============ Window actions ============ -->
+    <record id="action_crm_lead_pipeline" model="ir.actions.act_window">
+        <field name="name">Pipeline</field>
+        <field name="res_model">crm.lead</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help">Track leads and opportunities from first contact to won or lost.</field>
+    </record>
+    <record id="action_crm_stage" model="ir.actions.act_window">
+        <field name="name">Stages</field>
+        <field name="res_model">crm.stage</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_crm_team" model="ir.actions.act_window">
+        <field name="name">Sales Teams</field>
+        <field name="res_model">crm.team</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_crm_tag" model="ir.actions.act_window">
+        <field name="name">Tags</field>
+        <field name="res_model">crm.tag</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_crm_lost_reason" model="ir.actions.act_window">
+        <field name="name">Lost Reasons</field>
+        <field name="res_model">crm.lost.reason</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ============ CRM app menu ============ -->
+    <menuitem id="menu_crm_root" name="CRM" sequence="40"/>
+    <menuitem id="menu_crm_pipeline" name="Pipeline" parent="menu_crm_root"
+              action="action_crm_lead_pipeline" sequence="10"/>
+    <menuitem id="menu_crm_configuration" name="Configuration" parent="menu_crm_root" sequence="100"/>
+    <menuitem id="menu_crm_team" name="Sales Teams" parent="menu_crm_configuration"
+              action="action_crm_team" sequence="10"/>
+    <menuitem id="menu_crm_stage" name="Stages" parent="menu_crm_configuration"
+              action="action_crm_stage" sequence="20"/>
+    <menuitem id="menu_crm_tag" name="Tags" parent="menu_crm_configuration"
+              action="action_crm_tag" sequence="30"/>
+    <menuitem id="menu_crm_lost_reason" name="Lost Reasons" parent="menu_crm_configuration"
+              action="action_crm_lost_reason" sequence="40"/>
+
+</odoo>
