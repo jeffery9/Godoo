@@ -1,0 +1,6 @@
+{
+  "name": "uom",
+  "depends": ["base"],
+  "modules": ["uom"],
+  "package": "godoo/addons/uom"
+}

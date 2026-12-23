@@ -20,7 +20,9 @@ import (
 	"time"
 
 	_ "godoo/addons/crm"         // compiled-in addon: init registers the module + seed
+	_ "godoo/addons/product"     // compiled-in addon: init registers the module + seed
 	_ "godoo/addons/simple_task" // compiled-in addon: init registers the module + seed
+	_ "godoo/addons/uom"         // compiled-in addon: init registers the module + seed
 	"godoo/internal/addons/base"
 	"godoo/internal/addons/web"
 	"godoo/internal/assets"

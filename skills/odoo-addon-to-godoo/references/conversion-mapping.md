@@ -12,11 +12,17 @@ src/addons/<snake_name>/
 ├── manifest.json          # {"name","depends":["base"],"modules":["<name>"],"package":"godoo/addons/<name>"}
 ├── common.go              # DSL aliases + init(): orm.RegisterModule("<name>", Module); orm.RegisterSeed("<name>", Seed)
 ├── <module>.go            # Module(): Addon(name, depends, Define(...).Fields(...), ...) (+ AutoInstall if default-on)
-├── views.go               # go:embed views/*.xml data/*.xml + Seed(env)
-├── views/<name>_views.xml # ir.ui.view / ir.actions.act_window / menuitem
+├── seed.go                # the module's only seed file: go:embed + Seed(env) calling seed.XML
+├── views/<name>_views.xml # ir.ui.view / ir.actions.act_window / menuitem (Odoo XML)
 ├── data/<name>_data.xml   # records (noupdate="1" for demo)
 └── <module>_test.go       # registry + computes + seed idempotency
 ```
+
+Seed rule: one `seed.go` per module, owning that module's records only. A
+module seed must not write or depend on another module's seed records; keep
+view/action/menu/data definitions in the module's XML files (`views/`,
+`data/`) loaded by `seed.go` — do not put record definitions in extra Go
+files or Go-literal tables.
 
 The Go package name is not the directory name; the module name in
 `manifest.json` → `"modules"` → `RegisterModule` must match. Loading is
@@ -37,26 +43,26 @@ from Settings → Apps; applied at the next boot).
 
 ## Fields
 
-Field builders in the DSL (`Str`, `Whole`, `Number`, `Bool`, `Day`, `Time`,
-`Pick`, `Ref`, `Many`, `Many2Many`, `Monetary`, `Binary`, `Image`,
-`LongTextBuilder`) map to Python `fields.*`. Common mappings:
+Field builders in the DSL (`src/internal/orm/field_builder.go`) map to Python
+`fields.*`. Verify exact names/signatures in the source before use; this table
+records the semantic mapping:
 
 | Odoo | Godoo builder / type | Notes |
 |---|---|---|
 | `Char` | `Str` / `char` | `required`, `default`, `translate` via attrs |
-| `Text` | `LongTextBuilder` / `text` | |
+| `Text` | `LongTextBuilder` / `text` | raw `FieldDef` style: `orm.LongText` |
 | `Integer` | `Whole` / `integer` | |
 | `Float` | `Number` / `float` | |
 | `Monetary` | `Monetary` / `monetary` | pair with `currency_field` attr |
 | `Boolean` | `Bool` / `boolean` | |
 | `Date` | `Day` / `date` | |
 | `Datetime` | `Time` / `datetime` | |
-| `Selection` | `Pick(name, opts...)` / `selection` | `selection_add` handled by registry merge |
+| `Selection` | `Pick` / `selection` | `selection_add` handled by registry merge |
 | `Many2one` | `Ref` / `many2one` | `comodel` attr |
-| `One2many` | `Many(name, comodel, inverse)` / `one2many` | inverse field must exist |
+| `One2many` | `Many` / `one2many` | inverse field must exist |
 | `Many2many` | `Many2Many` / `many2many` | no relation/column overrides in DSL |
 | `Binary` | `Binary` / `binary` | storage is deferred; keep stubs when views reference them |
-| `Image` | `Image` / `image` (or `FieldDef` in base) | present for web specs; not a full image pipeline |
+| `Image` | `Image` / `image` | present for web specs; not a full image pipeline |
 | `Html` | none | no `html` type in the DSL — map to `text` or flag gap |
 | `Properties`, `Json`, `Reference`, `Serialized` | none | flag gap; do not silently drop |
 | `_inherits` (delegation) | `ModelDef.Delegates` / `Define(...).Delegates(map[string]string{parent: "m2o_field"})` | host stores only the required m2o (`ondelete` cascade/restrict); parent fields become delegated proxies; local declarations win; chains, searches, domains, computes and cascades follow the link (see `internal/orm/delegation.go`) |
@@ -111,7 +117,11 @@ are added by the registry — do not redeclare them.
 ## Views, actions, menus, data
 
 The web client is untouched Odoo OWL, so view arch XML largely ports as-is.
-The seeder is the constraint. What `simple_task`'s seeder handles:
+The seeder is the constraint. On branches that have `src/internal/seed`, the
+generic loader `seed.XML(env, content)` (extracted from
+`src/addons/simple_task/views.go`) handles the XML subset; read that file for
+the exact supported tags and eval commands before relying on a detail. It
+currently covers:
 
 - `<record model="ir.ui.view">` with `name`, `model`, `arch` (stored as
   `arch_base`), plus view `inherit_id`/`priority`/`active` fields when present;
@@ -159,6 +169,11 @@ Godoo implements Odoo's external-identifier table in `base`:
 `base.menu_users`, `base.menu_apps`, and `base.view_*` for the system views.
 `load_menus` returns the menu's `xmlid`. Seeds may reference these; do not
 look records up by login/name as a substitute for an xmlid.
+Checklists for choosing a reference module: `src/addons/uom` and
+`src/addons/product` use XML + `internal/seed` on `feature/product-uom`;
+`src/addons/crm` does the same on `feature/crm`; `simple_task/views.go` is the
+legacy loader (kept as standalone reference) and its own `Seed` does not go
+through `internal/seed`.
 
 Not handled by that seeder / engine: `ir.ui.view` xpath inheritance in
 separate `<data>` records (view inheritance itself is resolved by `get_views`),
@@ -181,7 +196,7 @@ the embedded web client is Odoo 19.
    boot (Apps → Enable → reboot)
 4. `go test ./...` passes, including a registry load with the new module
 
-## Known project-level gaps (as of the last source review)
+## Known project-level gaps (reviewed 2026-12-22)
 
 Read `README.md` / `TODO.md` for current state:
 
